@@ -3,6 +3,10 @@
 -- Roblox Studio / Executor LocalScript
 --========================================
 
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
 local Players           = game:GetService("Players")
 local UIS               = game:GetService("UserInputService")
 local RunService        = game:GetService("RunService")
@@ -10,6 +14,7 @@ local Workspace         = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService      = game:GetService("TweenService")
 local Lighting          = game:GetService("Lighting")
+local CoreGui           = game:GetService("CoreGui")
 
 local Player    = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
@@ -28,12 +33,12 @@ local Purple      = Color3.fromRGB(168, 85, 247)
 local VioletLight = Color3.fromRGB(216, 180, 254)
 local VioletDeep  = Color3.fromRGB(88, 28, 135)
 local Dark        = Color3.fromRGB(14, 13, 24)
-local GlassBg     = Color3.fromRGB(20, 18, 34)
-local Panel       = Color3.fromRGB(29, 26, 48)
-local PanelHov    = Color3.fromRGB(40, 35, 65)
-local CardBorder  = Color3.fromRGB(72, 58, 112)
+local GlassBg     = Color3.fromRGB(22, 19, 38)
+local Panel       = Color3.fromRGB(30, 26, 50)
+local PanelHov    = Color3.fromRGB(42, 36, 68)
+local CardBorder  = Color3.fromRGB(80, 64, 124)
 local White       = Color3.fromRGB(248, 246, 255)
-local Gray        = Color3.fromRGB(162, 155, 186)
+local Gray        = Color3.fromRGB(168, 160, 192)
 local ActiveBg    = Color3.fromRGB(124, 58, 237)
 local Red         = Color3.fromRGB(248, 113, 113)
 local Green       = Color3.fromRGB(74, 222, 128)
@@ -344,26 +349,51 @@ local function cycleGraphicsMode()
 end
 
 --========================================
--- GUI ROOT (SAFE CLEANUP)
+-- GUI ROOT (SAFE PARENT & DISPLAY)
 --========================================
-local oldGui = PlayerGui:FindFirstChild("NEXUS_V6_6")
+local function getGuiParent()
+	if typeof(gethui) == "function" then
+		local ok, hui = pcall(gethui)
+		if ok and hui then
+			return hui
+		end
+	end
+	local okCore, testCore = pcall(function()
+		return CoreGui.Name
+	end)
+	if okCore and testCore then
+		return CoreGui
+	end
+	return PlayerGui
+end
+
+local targetParent = getGuiParent()
+
+local oldGui = targetParent:FindFirstChild("NEXUS_V6_6") or PlayerGui:FindFirstChild("NEXUS_V6_6")
 if oldGui then
-	oldGui:Destroy()
+	pcall(function() oldGui:Destroy() end)
 end
 
 local Gui = Instance.new("ScreenGui")
 Gui.Name = "NEXUS_V6_6"
 Gui.ResetOnSpawn = false
-Gui.DisplayOrder = 999
+Gui.DisplayOrder = 999999
 Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Gui.IgnoreGuiInset = true
-Gui.Parent = PlayerGui
+
+pcall(function()
+	if typeof(syn) == "table" and typeof(syn.protect_gui) == "function" then
+		syn.protect_gui(Gui)
+	end
+end)
+
+Gui.Parent = targetParent
 
 --========================================
 -- MAIN PANEL (MODERN GLASSMORPHISM + GRADIENT)
 --========================================
 local function getPanelSize()
-	local vp = Camera.ViewportSize
+	local vp = (Camera and Camera.ViewportSize) or Vector2.new(1280, 720)
 	local w = math.clamp(math.floor(vp.X * 0.68), 380, 640)
 	local h = math.clamp(math.floor(vp.Y * 0.72), 310, 425)
 	return w, h
@@ -374,9 +404,10 @@ local PANEL_W, PANEL_H = getPanelSize()
 local Main = Instance.new("Frame")
 Main.Name = "MainPanel"
 Main.Size = UDim2.fromOffset(PANEL_W, PANEL_H)
-Main.Position = UDim2.new(0.5, -PANEL_W / 2, 0.5, -PANEL_H / 2)
+Main.AnchorPoint = Vector2.new(0.5, 0.5)
+Main.Position = UDim2.new(0.5, 0, 0.5, 0)
 Main.BackgroundColor3 = Dark
-Main.BackgroundTransparency = 0.06
+Main.BackgroundTransparency = 0.05
 Main.BorderSizePixel = 0
 Main.ClipsDescendants = true
 Main.Active = true
@@ -387,9 +418,9 @@ Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 16)
 
 local MainGrad = Instance.new("UIGradient")
 MainGrad.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 18, 38)),
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(24, 19, 42)),
 	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(15, 13, 27)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(26, 16, 44)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(28, 17, 48)),
 })
 MainGrad.Rotation = 35
 MainGrad.Parent = Main
@@ -397,7 +428,7 @@ MainGrad.Parent = Main
 local Stroke = Instance.new("UIStroke")
 Stroke.Color = Purple
 Stroke.Thickness = 1.6
-Stroke.Transparency = 0.2
+Stroke.Transparency = 0.15
 Stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 Stroke.Parent = Main
 
@@ -416,7 +447,7 @@ StrokeGrad.Parent = Stroke
 local Header = Instance.new("Frame")
 Header.Size = UDim2.new(1, 0, 0, 46)
 Header.BackgroundColor3 = GlassBg
-Header.BackgroundTransparency = 0.15
+Header.BackgroundTransparency = 0.1
 Header.BorderSizePixel = 0
 Header.ZIndex = 21
 Header.Parent = Main
@@ -424,8 +455,8 @@ Instance.new("UICorner", Header).CornerRadius = UDim.new(0, 16)
 
 local HeaderGrad = Instance.new("UIGradient")
 HeaderGrad.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(45, 25, 78)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 19, 38)),
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(48, 27, 84)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(23, 20, 40)),
 })
 HeaderGrad.Rotation = 0
 HeaderGrad.Parent = Header
@@ -434,7 +465,7 @@ local HeaderCover = Instance.new("Frame")
 HeaderCover.Size = UDim2.new(1, 0, 0, 12)
 HeaderCover.Position = UDim2.new(0, 0, 1, -12)
 HeaderCover.BackgroundColor3 = GlassBg
-HeaderCover.BackgroundTransparency = 0.25
+HeaderCover.BackgroundTransparency = 0.2
 HeaderCover.BorderSizePixel = 0
 HeaderCover.ZIndex = 21
 HeaderCover.Parent = Header
@@ -443,13 +474,13 @@ local HeaderDivider = Instance.new("Frame")
 HeaderDivider.Size = UDim2.new(1, -24, 0, 1)
 HeaderDivider.Position = UDim2.new(0, 12, 1, -1)
 HeaderDivider.BackgroundColor3 = Purple
-HeaderDivider.BackgroundTransparency = 0.65
+HeaderDivider.BackgroundTransparency = 0.6
 HeaderDivider.BorderSizePixel = 0
 HeaderDivider.ZIndex = 22
 HeaderDivider.Parent = Header
 
 local HeaderTitle = Instance.new("TextLabel")
-HeaderTitle.Size = UDim2.new(0.58, 0, 1, 0)
+HeaderTitle.Size = UDim2.new(0.55, 0, 1, 0)
 HeaderTitle.Position = UDim2.fromOffset(14, 0)
 HeaderTitle.BackgroundTransparency = 1
 HeaderTitle.Text = "✦ NEXUS V6.6"
@@ -469,10 +500,10 @@ TitleGrad.Color = ColorSequence.new({
 TitleGrad.Parent = HeaderTitle
 
 local VersionBadge = Instance.new("Frame")
-VersionBadge.Size = UDim2.fromOffset(72, 20)
+VersionBadge.Size = UDim2.fromOffset(74, 20)
 VersionBadge.Position = UDim2.new(0, 126, 0.5, -10)
 VersionBadge.BackgroundColor3 = ActiveBg
-VersionBadge.BackgroundTransparency = 0.35
+VersionBadge.BackgroundTransparency = 0.25
 VersionBadge.BorderSizePixel = 0
 VersionBadge.ZIndex = 22
 VersionBadge.Parent = Header
@@ -481,7 +512,7 @@ Instance.new("UICorner", VersionBadge).CornerRadius = UDim.new(1, 0)
 local BadgeStroke = Instance.new("UIStroke")
 BadgeStroke.Color = Purple
 BadgeStroke.Thickness = 1
-BadgeStroke.Transparency = 0.45
+BadgeStroke.Transparency = 0.4
 BadgeStroke.Parent = VersionBadge
 
 local VersionLabel = Instance.new("TextLabel")
@@ -498,7 +529,7 @@ local HideBtn = Instance.new("TextButton")
 HideBtn.Size = UDim2.fromOffset(28, 28)
 HideBtn.Position = UDim2.new(1, -68, 0.5, -14)
 HideBtn.BackgroundColor3 = Panel
-HideBtn.BackgroundTransparency = 0.2
+HideBtn.BackgroundTransparency = 0.15
 HideBtn.Text = "—"
 HideBtn.TextColor3 = VioletLight
 HideBtn.Font = Enum.Font.GothamBold
@@ -510,14 +541,14 @@ Instance.new("UICorner", HideBtn).CornerRadius = UDim.new(0, 8)
 local HideStroke = Instance.new("UIStroke")
 HideStroke.Color = CardBorder
 HideStroke.Thickness = 1
-HideStroke.Transparency = 0.4
+HideStroke.Transparency = 0.35
 HideStroke.Parent = HideBtn
 
 local CloseBtn = Instance.new("TextButton")
 CloseBtn.Size = UDim2.fromOffset(28, 28)
 CloseBtn.Position = UDim2.new(1, -34, 0.5, -14)
 CloseBtn.BackgroundColor3 = Panel
-CloseBtn.BackgroundTransparency = 0.2
+CloseBtn.BackgroundTransparency = 0.15
 CloseBtn.Text = "×"
 CloseBtn.TextColor3 = Red
 CloseBtn.Font = Enum.Font.GothamBold
@@ -529,7 +560,7 @@ Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 8)
 local CloseStroke = Instance.new("UIStroke")
 CloseStroke.Color = CardBorder
 CloseStroke.Thickness = 1
-CloseStroke.Transparency = 0.4
+CloseStroke.Transparency = 0.35
 CloseStroke.Parent = CloseBtn
 
 HideBtn.MouseEnter:Connect(function()
@@ -553,7 +584,7 @@ TabBar.Name = "TabBar"
 TabBar.Size = UDim2.new(1, -20, 0, 34)
 TabBar.Position = UDim2.fromOffset(10, 52)
 TabBar.BackgroundColor3 = GlassBg
-TabBar.BackgroundTransparency = 0.25
+TabBar.BackgroundTransparency = 0.2
 TabBar.BorderSizePixel = 0
 TabBar.ZIndex = 21
 TabBar.Parent = Main
@@ -562,7 +593,7 @@ Instance.new("UICorner", TabBar).CornerRadius = UDim.new(0, 10)
 local TabBarStroke = Instance.new("UIStroke")
 TabBarStroke.Color = CardBorder
 TabBarStroke.Thickness = 1
-TabBarStroke.Transparency = 0.45
+TabBarStroke.Transparency = 0.4
 TabBarStroke.Parent = TabBar
 
 local TabLayout = Instance.new("UIListLayout")
@@ -583,9 +614,10 @@ TabPad.Parent = TabBar
 local MiniIcon = Instance.new("TextButton")
 MiniIcon.Name = "MiniIcon"
 MiniIcon.Size = UDim2.fromOffset(52, 52)
-MiniIcon.Position = UDim2.new(0.5, -26, 0.5, -26)
+MiniIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+MiniIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 MiniIcon.BackgroundColor3 = Panel
-MiniIcon.BackgroundTransparency = 0.08
+MiniIcon.BackgroundTransparency = 0.06
 MiniIcon.Text = "✦"
 MiniIcon.TextColor3 = VioletLight
 MiniIcon.Font = Enum.Font.GothamBlack
@@ -666,7 +698,7 @@ local ResizeHandle = Instance.new("TextButton")
 ResizeHandle.Size = UDim2.fromOffset(24, 24)
 ResizeHandle.Position = UDim2.new(1, -26, 1, -26)
 ResizeHandle.BackgroundColor3 = Panel
-ResizeHandle.BackgroundTransparency = 0.2
+ResizeHandle.BackgroundTransparency = 0.15
 ResizeHandle.Text = "◢"
 ResizeHandle.TextColor3 = VioletLight
 ResizeHandle.Font = Enum.Font.GothamBold
@@ -679,7 +711,7 @@ Instance.new("UICorner", ResizeHandle).CornerRadius = UDim.new(0, 6)
 local ResizeStroke = Instance.new("UIStroke")
 ResizeStroke.Color = CardBorder
 ResizeStroke.Thickness = 1
-ResizeStroke.Transparency = 0.4
+ResizeStroke.Transparency = 0.35
 ResizeStroke.Parent = ResizeHandle
 
 local resizing, resizeStart, resizeStartSize = false, nil, nil
@@ -717,7 +749,7 @@ local function hidePanel()
 	Main.Visible = false
 	MiniIcon.Visible = true
 	if not MiniIcon:GetAttribute("Moved") then
-		MiniIcon.Position = UDim2.new(0.5, -26, 0.5, -26)
+		MiniIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 	end
 end
 
@@ -784,7 +816,7 @@ local uiRefreshers = {}
 
 local function refreshAllUI()
 	Main.BackgroundColor3 = Dark
-	Main.BackgroundTransparency = 0.06
+	Main.BackgroundTransparency = 0.05
 	for _, fn in ipairs(uiRefreshers) do
 		fn()
 	end
@@ -796,11 +828,11 @@ local function selectTab(name)
 		local isSelected = (tabName == name)
 		data.page.Visible = isSelected
 		data.button.BackgroundColor3 = isSelected and ActiveBg or GlassBg
-		data.button.BackgroundTransparency = isSelected and 0.15 or 0.45
+		data.button.BackgroundTransparency = isSelected and 0.15 or 0.4
 		data.button.TextColor3 = isSelected and White or Gray
 		if data.stroke then
 			data.stroke.Color = isSelected and VioletLight or CardBorder
-			data.stroke.Transparency = isSelected and 0.25 or 0.6
+			data.stroke.Transparency = isSelected and 0.25 or 0.55
 		end
 	end
 end
@@ -821,7 +853,7 @@ local function createTab(name)
 	btn.Name = name .. "Tab"
 	btn.Size = UDim2.new(0.2, -6, 0, 24)
 	btn.BackgroundColor3 = GlassBg
-	btn.BackgroundTransparency = 0.45
+	btn.BackgroundTransparency = 0.4
 	btn.Text = name
 	btn.TextColor3 = Gray
 	btn.Font = Enum.Font.GothamBold
@@ -834,7 +866,7 @@ local function createTab(name)
 	local bStroke = Instance.new("UIStroke")
 	bStroke.Color = CardBorder
 	bStroke.Thickness = 1
-	bStroke.Transparency = 0.6
+	bStroke.Transparency = 0.55
 	bStroke.Parent = btn
 
 	local page = Instance.new("ScrollingFrame")
@@ -934,7 +966,7 @@ local function InfoNote(tab, text, color)
 	local L = Instance.new("TextLabel")
 	L.Size = UDim2.new(1, -8, 0, 32)
 	L.BackgroundColor3 = GlassBg
-	L.BackgroundTransparency = 0.25
+	L.BackgroundTransparency = 0.2
 	L.Text = text
 	L.TextColor3 = color or Gray
 	L.Font = Enum.Font.Gotham
@@ -945,7 +977,7 @@ local function InfoNote(tab, text, color)
 	L.LayoutOrder = tab.nextOrder()
 	L.Parent = tab.page
 	Instance.new("UICorner", L).CornerRadius = UDim.new(0, 8)
-	addCardStroke(L, CardBorder, 0.6)
+	addCardStroke(L, CardBorder, 0.55)
 
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft = UDim.new(0, 10)
@@ -958,13 +990,13 @@ local function Toggle(tab, name, getValue, setValue)
 	local Row = Instance.new("Frame")
 	Row.Size = UDim2.new(1, -8, 0, 34)
 	Row.BackgroundColor3 = Panel
-	Row.BackgroundTransparency = 0.22
+	Row.BackgroundTransparency = 0.18
 	Row.BorderSizePixel = 0
 	Row.ZIndex = 23
 	Row.LayoutOrder = tab.nextOrder()
 	Row.Parent = tab.page
 	Instance.new("UICorner", Row).CornerRadius = UDim.new(0, 9)
-	local rowStroke = addCardStroke(Row, CardBorder, 0.55)
+	local rowStroke = addCardStroke(Row, CardBorder, 0.5)
 
 	local Lbl = Instance.new("TextLabel")
 	Lbl.Size = UDim2.new(1, -60, 1, 0)
@@ -1026,7 +1058,7 @@ local function Toggle(tab, name, getValue, setValue)
 	Row.MouseLeave:Connect(function()
 		Row.BackgroundColor3 = Panel
 		rowStroke.Color = CardBorder
-		rowStroke.Transparency = 0.55
+		rowStroke.Transparency = 0.5
 	end)
 
 	Switch.MouseButton1Click:Connect(toggle)
@@ -1039,13 +1071,13 @@ local function CycleButton(tab, name, getValue, cycleFn)
 	local Row = Instance.new("Frame")
 	Row.Size = UDim2.new(1, -8, 0, 34)
 	Row.BackgroundColor3 = Panel
-	Row.BackgroundTransparency = 0.22
+	Row.BackgroundTransparency = 0.18
 	Row.BorderSizePixel = 0
 	Row.ZIndex = 23
 	Row.LayoutOrder = tab.nextOrder()
 	Row.Parent = tab.page
 	Instance.new("UICorner", Row).CornerRadius = UDim.new(0, 9)
-	local rowStroke = addCardStroke(Row, CardBorder, 0.55)
+	local rowStroke = addCardStroke(Row, CardBorder, 0.5)
 
 	local Lbl = Instance.new("TextLabel")
 	Lbl.Size = UDim2.new(0.55, 0, 1, 0)
@@ -1079,7 +1111,7 @@ local function CycleButton(tab, name, getValue, cycleFn)
 	table.insert(uiRefreshers, update)
 
 	Row.MouseEnter:Connect(function() rowStroke.Color = Purple; rowStroke.Transparency = 0.25 end)
-	Row.MouseLeave:Connect(function() rowStroke.Color = CardBorder; rowStroke.Transparency = 0.55 end)
+	Row.MouseLeave:Connect(function() rowStroke.Color = CardBorder; rowStroke.Transparency = 0.5 end)
 
 	Badge.MouseButton1Click:Connect(function()
 		cycleFn()
@@ -1092,13 +1124,13 @@ local function Setting(tab, name, getValue, min, max, callback)
 	local Row = Instance.new("Frame")
 	Row.Size = UDim2.new(1, -8, 0, 46)
 	Row.BackgroundColor3 = GlassBg
-	Row.BackgroundTransparency = 0.35
+	Row.BackgroundTransparency = 0.3
 	Row.BorderSizePixel = 0
 	Row.ZIndex = 23
 	Row.LayoutOrder = tab.nextOrder()
 	Row.Parent = tab.page
 	Instance.new("UICorner", Row).CornerRadius = UDim.new(0, 9)
-	addCardStroke(Row, CardBorder, 0.6)
+	addCardStroke(Row, CardBorder, 0.55)
 
 	local Lbl = Instance.new("TextLabel")
 	Lbl.Size = UDim2.new(0.6, 0, 0, 16)
@@ -1209,7 +1241,7 @@ local function Button(tab, text, callback)
 	local B = Instance.new("TextButton")
 	B.Size = UDim2.new(1, -8, 0, 34)
 	B.BackgroundColor3 = Panel
-	B.BackgroundTransparency = 0.18
+	B.BackgroundTransparency = 0.15
 	B.Text = text
 	B.TextColor3 = White
 	B.Font = Enum.Font.GothamBold
@@ -1273,7 +1305,8 @@ local function openTeleportPopup()
 	closeTeleportPopup()
 	teleportPopup = Instance.new("Frame")
 	teleportPopup.Size = UDim2.fromOffset(330, 350)
-	teleportPopup.Position = UDim2.new(0.5, -165, 0.5, -175)
+	teleportPopup.AnchorPoint = Vector2.new(0.5, 0.5)
+	teleportPopup.Position = UDim2.new(0.5, 0, 0.5, 0)
 	teleportPopup.BackgroundColor3 = Dark
 	teleportPopup.BackgroundTransparency = 0.05
 	teleportPopup.BorderSizePixel = 0
@@ -1942,6 +1975,7 @@ end
 --========================================
 local saveBtnRef = nil
 local loadBtnRef = nil
+local stopFreeCam = nil
 
 local function updateSaveButtonsVisual(savedNotice, loadedNotice)
 	if saveBtnRef then
@@ -2012,7 +2046,7 @@ local function loadSavedConfig()
 	Config = copyTable(SavedConfig)
 	applyGraphicsPreset(Config.GraphicsMode)
 	if not Config.FlyEnabled then stopFly() end
-	if not Config.FreeCam then stopFreeCam() end
+	if not Config.FreeCam and type(stopFreeCam) == "function" then stopFreeCam() end
 	refreshAllUI()
 	updateSaveButtonsVisual(false, true)
 end
@@ -2909,7 +2943,7 @@ local function startFreeCam()
 	end)
 end
 
-function stopFreeCam()
+stopFreeCam = function()
 	if freecamConn then
 		freecamConn:Disconnect()
 		freecamConn = nil
